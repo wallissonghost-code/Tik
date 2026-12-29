@@ -1,0 +1,14 @@
+{
+  "name": "bot-rbx",
+  "version": "1.0.0",
+  "description": "Painel de teste: bot que abre um site e preenche os campos que voce digitar. Nada e salvo.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "postinstall": "playwright install chromium"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "playwright": "^1.48.0"
+  }
+}

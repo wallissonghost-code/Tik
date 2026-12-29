@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel do Bot · teste</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0d1016;color:#eef1f6;font:16px system-ui,-apple-system,Arial;padding:20px}
+  main{max-width:640px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:#8c97a8;font-size:13px;margin:0 0 22px}
+  label{display:block;font-size:13px;color:#aeb8c6;margin:14px 0 6px}
+  input{width:100%;padding:13px;border-radius:10px;background:#161b24;color:#fff;border:1px solid #2b3340;font-size:15px}
+  .campo{display:flex;gap:8px;margin-bottom:8px}
+  .campo input{flex:1}
+  .campo input.sel{flex:0 0 38%;font-size:13px;color:#cbd4e0}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  button{flex:1;min-width:140px;padding:14px;border:0;border-radius:11px;font-weight:800;font-size:15px;cursor:pointer}
+  .start{background:#78efb4;color:#06130c}
+  .diag{background:#2a3444;color:#eaf0f8}
+  .add{background:transparent;color:#78efb4;border:1px dashed #3c4a5e;margin-top:6px;font-weight:700}
+  .out{margin-top:20px;background:#0a0e14;border:1px solid #222b38;border-radius:12px;padding:14px;font:13px ui-monospace,Menlo,monospace;white-space:pre-wrap;min-height:60px;color:#c6d2e2}
+  .check{display:flex;align-items:center;gap:10px;padding:6px 0;font-family:system-ui}
+  .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+  .ok{background:#50e08f}.bad{background:#f2607a}
+  .info{color:#7f8b9c;font-size:12px}
+  .note{margin-top:22px;font-size:12px;color:#8c97a8;line-height:1.6;border-top:1px solid #222b38;padding-top:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Painel do Bot</h1>
+  <p class="sub">Abre um site e preenche o que você escrever. Nada é salvo — tudo some ao fechar.</p>
+
+  <label>URL do site</label>
+  <input id="url" value="https://wallissonghost-code.github.io/Roblo/minha-conta.html">
+
+  <label>O que preencher (você decide “qualquer” coisa)</label>
+  <div id="campos">
+    <div class="campo">
+      <input class="sel" placeholder="seletor CSS (opcional)">
+      <input class="val" placeholder="valor a digitar">
+    </div>
+  </div>
+  <button class="add" onclick="addCampo()">+ adicionar campo</button>
+
+  <div class="row">
+    <button class="diag" onclick="diagnostico()">Diagnóstico</button>
+    <button class="start" onclick="iniciar()">Iniciar bot</button>
+  </div>
+
+  <div class="out" id="out">Pronto. Clique em Diagnóstico ou Iniciar bot.</div>
+
+  <p class="note">
+    Os valores vão só pra memória do backend, são usados no preenchimento e descartados — sem banco, sem log do conteúdo.
+    O seletor é opcional: em branco, o bot preenche os campos reais da página na ordem.
+    A tela de login desse site usa campos decorativos (divs), então ali ele vai reportar “falhou” — é esperado.
+    Mais pra frente dá pra puxar esses valores de outra fonte sua, no lugar de digitar aqui.
+  </p>
+</main>
+
+<script>
+function addCampo(){
+  const d=document.createElement('div');
+  d.className='campo';
+  d.innerHTML='<input class="sel" placeholder="seletor CSS (opcional)"><input class="val" placeholder="valor a digitar">';
+  document.getElementById('campos').appendChild(d);
+}
+function coletarCampos(){
+  return [...document.querySelectorAll('#campos .campo')].map(c=>({
+    seletor:c.querySelector('.sel').value,
+    valor:c.querySelector('.val').value
+  })).filter(c=>c.valor.trim()!=='');
+}
+const out=document.getElementById('out');
+function texto(t){out.textContent=t}
+
+async function diagnostico(){
+  texto('Rodando diagnóstico...');
+  const url=encodeURIComponent(document.getElementById('url').value);
+  try{
+    const r=await fetch('/api/diagnostico?url='+url);
+    const d=await r.json();
+    out.innerHTML=d.checks.map(c=>
+      '<div class="check"><span class="dot '+(c.ok?'ok':'bad')+'"></span>'+
+      '<span>'+c.nome+'</span><span class="info">'+(c.info||'')+'</span></div>'
+    ).join('');
+  }catch(e){texto('Erro: '+e.message+'\n(O backend está rodando? npm start)')}
+}
+
+async function iniciar(){
+  const campos=coletarCampos();
+  if(campos.length===0){texto('Escreva pelo menos um valor pra preencher.');return}
+  texto('Iniciando bot...');
+  try{
+    const r=await fetch('/api/run',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({url:document.getElementById('url').value,campos})
+    });
+    const d=await r.json();
+    texto((d.log||['sem retorno']).join('\n'));
+  }catch(e){texto('Erro: '+e.message+'\n(O backend está rodando? npm start)')}
+}
+</script>
+</body>
+</html>
